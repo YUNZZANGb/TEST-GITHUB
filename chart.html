@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>매출 분석 차트</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            min-height: 100vh;
+            padding: 30px 20px;
+            transition: background 0.4s;
+        }
+        body.light { background: linear-gradient(135deg, #f5f7fa 0%, #e9ecf1 100%); }
+        body.dark  { background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 100%); }
+
+        .header-controls {
+            position: fixed; top: 20px; right: 20px; z-index: 100;
+        }
+        .theme-toggle {
+            width: 50px; height: 50px; border-radius: 50%; border: none;
+            background: rgba(255,255,255,0.2); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3); cursor: pointer;
+            font-size: 24px; transition: all 0.3s;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        .theme-toggle:hover { background: rgba(255,255,255,0.3); transform: scale(1.05); }
+        body.dark .theme-toggle { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); }
+
+        .page-header {
+            max-width: 1100px; margin: 0 auto 28px;
+            display: flex; align-items: baseline; gap: 16px;
+        }
+        .page-header h1 {
+            font-size: 30px; font-weight: 700;
+            background: linear-gradient(135deg, #4facfe 0%, #43e97b 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .page-header a {
+            font-size: 15px; font-weight: 600; text-decoration: none;
+            color: #4facfe; transition: opacity 0.2s;
+        }
+        .page-header a:hover { opacity: 0.7; }
+        body.dark .page-header a { color: #7dd3fc; }
+
+        .grid {
+            max-width: 1100px; margin: 0 auto;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+        }
+        @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+        .card {
+            background: rgba(255,255,255,0.7); backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.5); border-radius: 24px;
+            padding: 28px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+        .card:hover { box-shadow: 0 12px 40px rgba(0,0,0,0.15); }
+        body.dark .card {
+            background: rgba(255,255,255,0.05);
+            border-color: rgba(255,255,255,0.1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+        }
+        body.dark .card:hover { box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+
+        .card h2 {
+            font-size: 17px; font-weight: 700; margin-bottom: 20px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .card:nth-child(2) h2 {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+
+        svg { width: 100%; display: block; overflow: visible; }
+
+        /* 내비게이션 탭 */
+        .nav-tabs {
+            max-width: 1100px;
+            margin: 0 auto 24px;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 16px;
+            padding: 8px;
+            display: flex;
+            gap: 4px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        }
+        body.dark .nav-tabs {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+        .nav-tab {
+            flex: 1;
+            padding: 10px 8px;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            text-decoration: none;
+            text-align: center;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .nav-tab:hover { background: rgba(102, 126, 234, 0.1); color: #667eea; }
+        .nav-tab.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3); }
+        body.dark .nav-tab { color: #888; }
+        body.dark .nav-tab:hover { background: rgba(102, 126, 234, 0.15); color: #a8d8ff; }
+        body.dark .nav-tab.active { color: white; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.5); }
+        @media (max-width: 700px) { .nav-tabs { flex-wrap: wrap; } .nav-tab { flex: none; font-size: 12px; padding: 8px 10px; } }
+
+        /* 툴팁 */
+        .tooltip {
+            position: fixed; background: rgba(15,15,35,0.92); color: #fff;
+            padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+            pointer-events: none; opacity: 0; transition: opacity 0.15s;
+            border: 1px solid rgba(79,172,254,0.4); white-space: nowrap; z-index: 999;
+        }
+        body.light .tooltip { background: rgba(30,30,60,0.92); }
+
+        /* 요약 카드 */
+        .summary-row {
+            max-width: 1100px; margin: 0 auto 24px;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+        }
+        @media (max-width: 600px) { .summary-row { grid-template-columns: 1fr 1fr; } }
+
+        .stat {
+            background: rgba(255,255,255,0.7); backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.5); border-radius: 18px;
+            padding: 18px 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+            transition: all 0.3s;
+        }
+        body.dark .stat {
+            background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1);
+        }
+        .stat-label { font-size: 12px; font-weight: 600; color: #888; letter-spacing: 0.4px; margin-bottom: 6px; }
+        body.dark .stat-label { color: #aaa; }
+        .stat-value { font-size: 22px; font-weight: 700; }
+        .stat-value.blue {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .stat-value.green {
+            background: linear-gradient(135deg, #43e97b, #38f9d7);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .stat-value.teal {
+            background: linear-gradient(135deg, #4facfe, #43e97b);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+    </style>
+</head>
+<body class="light">
+
+<div class="header-controls">
+    <button class="theme-toggle" id="themeToggle">☀️</button>
+</div>
+
+<div class="page-header">
+    <h1>📈 매출 분석 차트</h1>
+</div>
+
+<nav class="nav-tabs">
+    <a href="dashboard.html" class="nav-tab">📊 대시보드</a>
+    <a href="meeting-result.html" class="nav-tab">📝 회의록</a>
+    <a href="chart.html" class="nav-tab active">📈 매출 현황</a>
+    <a href="diagram.svg" class="nav-tab">🔄 업무 프로세스</a>
+    <a href="report.html" class="nav-tab">🔍 사이트 분석</a>
+</nav>
+
+<!-- 요약 카드 -->
+<div class="summary-row" id="summaryRow"></div>
+
+<!-- 차트 -->
+<div class="grid">
+    <div class="card">
+        <h2>📅 날짜별 매출 추이</h2>
+        <svg id="lineChart" viewBox="0 0 480 260"></svg>
+    </div>
+    <div class="card">
+        <h2>📦 제품별 매출 비교</h2>
+        <svg id="barChart" viewBox="0 0 480 260"></svg>
+    </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+    // ── 데이터 ──────────────────────────────────────────────────────
+    const raw = [
+        {date:'2026-01-05', product:'무선 이어폰',      sales:4005000},
+        {date:'2026-01-05', product:'보조배터리',        sales:1120000},
+        {date:'2026-01-05', product:'텀블러',            sales:1950000},
+        {date:'2026-01-08', product:'무선 이어폰',      sales:4628000},
+        {date:'2026-01-08', product:'블루투스 스피커',  sales:2160000},
+        {date:'2026-01-08', product:'텀블러',            sales:1625000},
+        {date:'2026-01-12', product:'보조배터리',        sales:1435000},
+        {date:'2026-01-12', product:'무선 충전기',       sales:1305000},
+        {date:'2026-01-12', product:'에코백',            sales:1395000},
+        {date:'2026-01-15', product:'무선 이어폰',      sales:3382000},
+        {date:'2026-01-15', product:'블루투스 스피커',  sales:2640000},
+        {date:'2026-01-15', product:'텀블러',            sales:2100000},
+        {date:'2026-01-19', product:'보조배터리',        sales:1925000},
+        {date:'2026-01-19', product:'에코백',            sales:1650000},
+        {date:'2026-01-19', product:'무선 충전기',       sales:1485000},
+        {date:'2026-01-22', product:'무선 이어폰',      sales:5429000},
+        {date:'2026-01-22', product:'텀블러',            sales:1800000},
+        {date:'2026-01-22', product:'블루투스 스피커',  sales:1800000},
+        {date:'2026-01-26', product:'보조배터리',        sales:1680000},
+        {date:'2026-01-26', product:'에코백',            sales:1320000},
+        {date:'2026-01-26', product:'무선 충전기',       sales:1665000},
+        {date:'2026-02-01', product:'무선 이어폰',      sales:6230000},
+        {date:'2026-02-01', product:'텀블러',            sales:2375000},
+        {date:'2026-02-01', product:'보조배터리',        sales:1505000},
+        {date:'2026-02-05', product:'블루투스 스피커',  sales:3000000},
+        {date:'2026-02-05', product:'에코백',            sales:1800000},
+        {date:'2026-02-05', product:'무선 충전기',       sales:1395000},
+        {date:'2026-02-10', product:'무선 이어폰',      sales:5162000},
+        {date:'2026-02-10', product:'텀블러',            sales:1675000},
+        {date:'2026-02-10', product:'보조배터리',        sales:1365000},
+    ];
+
+    // ── 집계 ──────────────────────────────────────────────────────
+    // 날짜별 합계
+    const byDate = {};
+    raw.forEach(r => { byDate[r.date] = (byDate[r.date] || 0) + r.sales; });
+    const datePoints = Object.entries(byDate).sort((a,b) => a[0] < b[0] ? -1 : 1);
+
+    // 제품별 합계
+    const byProduct = {};
+    raw.forEach(r => { byProduct[r.product] = (byProduct[r.product] || 0) + r.sales; });
+    const productPoints = Object.entries(byProduct).sort((a,b) => b[1] - a[1]);
+
+    const totalSales  = raw.reduce((s, r) => s + r.sales, 0);
+    const totalTx     = raw.length;
+    const maxDateSale = Math.max(...datePoints.map(d => d[1]));
+
+    // ── 유틸 ──────────────────────────────────────────────────────
+    const fmt  = n => n.toLocaleString('ko-KR');
+    const fmtM = n => (n / 1000000).toFixed(1) + 'M';
+
+    // ── 요약 카드 ─────────────────────────────────────────────────
+    document.getElementById('summaryRow').innerHTML = `
+        <div class="stat">
+            <div class="stat-label">총 매출</div>
+            <div class="stat-value blue">${fmtM(totalSales)}원</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">최고 매출 일</div>
+            <div class="stat-value green">${datePoints.reduce((a,b)=>b[1]>a[1]?b:a)[0].slice(5)}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">거래 건수</div>
+            <div class="stat-value teal">${totalTx}건</div>
+        </div>
+    `;
+
+    // ── 툴팁 헬퍼 ────────────────────────────────────────────────
+    const tooltip = document.getElementById('tooltip');
+    function showTip(e, html) {
+        tooltip.innerHTML = html;
+        tooltip.style.opacity = 1;
+        moveTip(e);
+    }
+    function moveTip(e) {
+        tooltip.style.left = (e.clientX + 14) + 'px';
+        tooltip.style.top  = (e.clientY - 36) + 'px';
+    }
+    function hideTip() { tooltip.style.opacity = 0; }
+
+    // ── SVG 헬퍼 ─────────────────────────────────────────────────
+    function svgEl(tag, attrs) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+        return el;
+    }
+
+    function isDark() { return document.body.classList.contains('dark'); }
+    function axisColor()  { return isDark() ? '#888' : '#bbb'; }
+    function labelColor() { return isDark() ? '#ccc' : '#555'; }
+    function gridColor()  { return isDark() ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'; }
+
+    // ── 선 그래프 ─────────────────────────────────────────────────
+    function drawLine() {
+        const svg = document.getElementById('lineChart');
+        svg.innerHTML = '';
+
+        const W = 480, H = 260;
+        const pad = { top: 20, right: 20, bottom: 46, left: 62 };
+        const cw = W - pad.left - pad.right;
+        const ch = H - pad.top  - pad.bottom;
+
+        const maxV = Math.ceil(maxDateSale / 1000000) * 1000000;
+        const n    = datePoints.length;
+
+        // defs: gradient + drop shadow
+        const defs = svgEl('defs', {});
+        defs.innerHTML = `
+            <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%"   stop-color="#4facfe" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="#4facfe" stop-opacity="0.02"/>
+            </linearGradient>
+            <filter id="glow">
+                <feGaussianBlur stdDeviation="2.5" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+        `;
+        svg.appendChild(defs);
+
+        // 좌표 계산 함수
+        const xOf = i => pad.left + (i / (n - 1)) * cw;
+        const yOf = v => pad.top  + ch - (v / maxV) * ch;
+
+        // 가로 격자선 & y축 레이블
+        const ySteps = 5;
+        for (let i = 0; i <= ySteps; i++) {
+            const v = (maxV / ySteps) * i;
+            const y = yOf(v);
+            svg.appendChild(svgEl('line', {
+                x1: pad.left, y1: y, x2: pad.left + cw, y2: y,
+                stroke: gridColor(), 'stroke-width': 1
+            }));
+            const t = svgEl('text', {
+                x: pad.left - 8, y: y + 4,
+                'text-anchor': 'end', fill: labelColor(), 'font-size': 11
+            });
+            t.textContent = fmtM(v);
+            svg.appendChild(t);
+        }
+
+        // x축 레이블
+        datePoints.forEach(([date], i) => {
+            const label = date.slice(5); // MM-DD
+            const t = svgEl('text', {
+                x: xOf(i), y: H - pad.bottom + 16,
+                'text-anchor': 'middle', fill: labelColor(), 'font-size': 11
+            });
+            t.textContent = label;
+            svg.appendChild(t);
+        });
+
+        // 면적 채우기
+        const pts = datePoints.map(([, v], i) => `${xOf(i)},${yOf(v)}`).join(' ');
+        const firstX = xOf(0), lastX = xOf(n - 1);
+        const baseY  = yOf(0);
+        const areaPath = `M${firstX},${baseY} L${pts.split(' ').map(p => {
+            const [x, y] = p.split(',');
+            return `${x},${y}`;
+        }).join(' L')} L${lastX},${baseY} Z`;
+
+        svg.appendChild(svgEl('path', {
+            d: areaPath, fill: 'url(#lineGrad)'
+        }));
+
+        // 선
+        const linePath = `M ${datePoints.map(([, v], i) => `${xOf(i)},${yOf(v)}`).join(' L ')}`;
+        svg.appendChild(svgEl('path', {
+            d: linePath, fill: 'none',
+            stroke: '#4facfe', 'stroke-width': 2.5,
+            'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+            filter: 'url(#glow)'
+        }));
+
+        // 포인트
+        datePoints.forEach(([date, val], i) => {
+            const cx = xOf(i), cy = yOf(val);
+
+            // 히트 영역 (투명)
+            const hit = svgEl('circle', { cx, cy, r: 16, fill: 'transparent', cursor: 'pointer' });
+            hit.addEventListener('mousemove', e => {
+                showTip(e, `${date}<br><span style="color:#4facfe">${fmt(val)}원</span>`);
+            });
+            hit.addEventListener('mouseleave', hideTip);
+            svg.appendChild(hit);
+
+            // 외곽 흰 원
+            svg.appendChild(svgEl('circle', { cx, cy, r: 5, fill: isDark() ? '#1a1a3e' : '#fff', 'stroke-width': 0 }));
+            // 색 원
+            svg.appendChild(svgEl('circle', {
+                cx, cy, r: 4.5,
+                fill: 'none', stroke: '#4facfe', 'stroke-width': 2.5,
+                filter: 'url(#glow)'
+            }));
+        });
+    }
+
+    // ── 막대 그래프 ───────────────────────────────────────────────
+    function drawBar() {
+        const svg = document.getElementById('barChart');
+        svg.innerHTML = '';
+
+        const W = 480, H = 260;
+        const pad = { top: 20, right: 20, bottom: 62, left: 62 };
+        const cw = W - pad.left - pad.right;
+        const ch = H - pad.top  - pad.bottom;
+
+        const maxV  = Math.ceil(Math.max(...productPoints.map(p => p[1])) / 1000000) * 1000000;
+        const n     = productPoints.length;
+        const gap   = 12;
+        const bw    = (cw - gap * (n - 1)) / n;
+
+        // defs
+        const defs = svgEl('defs', {});
+        defs.innerHTML = `
+            <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%"   stop-color="#43e97b"/>
+                <stop offset="100%" stop-color="#38f9d7"/>
+            </linearGradient>
+            <linearGradient id="barGradHov" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%"   stop-color="#6ef7a0"/>
+                <stop offset="100%" stop-color="#5ff5e0"/>
+            </linearGradient>
+            <filter id="barGlow">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+        `;
+        svg.appendChild(defs);
+
+        const xOf = i => pad.left + i * (bw + gap);
+        const yOf = v => pad.top  + ch - (v / maxV) * ch;
+        const hOf = v => (v / maxV) * ch;
+
+        // 가로 격자선 & y축 레이블
+        const ySteps = 5;
+        for (let i = 0; i <= ySteps; i++) {
+            const v = (maxV / ySteps) * i;
+            const y = yOf(v);
+            svg.appendChild(svgEl('line', {
+                x1: pad.left, y1: y, x2: pad.left + cw, y2: y,
+                stroke: gridColor(), 'stroke-width': 1
+            }));
+            const t = svgEl('text', {
+                x: pad.left - 8, y: y + 4,
+                'text-anchor': 'end', fill: labelColor(), 'font-size': 11
+            });
+            t.textContent = fmtM(v);
+            svg.appendChild(t);
+        }
+
+        // 막대
+        productPoints.forEach(([name, val], i) => {
+            const x  = xOf(i);
+            const y  = yOf(val);
+            const bh = hOf(val);
+
+            // 막대
+            const rect = svgEl('rect', {
+                x, y, width: bw, height: bh, rx: 6,
+                fill: 'url(#barGrad)', cursor: 'pointer',
+                filter: 'url(#barGlow)'
+            });
+            rect.addEventListener('mouseenter', e => {
+                rect.setAttribute('fill', 'url(#barGradHov)');
+                showTip(e, `${name}<br><span style="color:#43e97b">${fmt(val)}원</span>`);
+            });
+            rect.addEventListener('mousemove', moveTip);
+            rect.addEventListener('mouseleave', () => {
+                rect.setAttribute('fill', 'url(#barGrad)');
+                hideTip();
+            });
+            svg.appendChild(rect);
+
+            // x 레이블 (두 줄로 처리)
+            const label = name.split(' ');
+            const labelY = H - pad.bottom + 15;
+            if (label.length > 1) {
+                const t1 = svgEl('text', { x: x + bw/2, y: labelY, 'text-anchor': 'middle', fill: labelColor(), 'font-size': 10.5 });
+                t1.textContent = label[0];
+                svg.appendChild(t1);
+                const t2 = svgEl('text', { x: x + bw/2, y: labelY + 13, 'text-anchor': 'middle', fill: labelColor(), 'font-size': 10.5 });
+                t2.textContent = label[1];
+                svg.appendChild(t2);
+            } else {
+                const t = svgEl('text', { x: x + bw/2, y: labelY + 6, 'text-anchor': 'middle', fill: labelColor(), 'font-size': 10.5 });
+                t.textContent = name;
+                svg.appendChild(t);
+            }
+        });
+    }
+
+    // ── 테마 ─────────────────────────────────────────────────────
+    const toggle = document.getElementById('themeToggle');
+
+    function applyTheme(t) {
+        document.body.className = t;
+        localStorage.setItem('theme', t);
+        toggle.textContent = t === 'dark' ? '☀️' : '🌙';
+        drawLine();
+        drawBar();
+    }
+
+    toggle.addEventListener('click', () => {
+        applyTheme(document.body.classList.contains('dark') ? 'light' : 'dark');
+    });
+
+    // 초기 실행
+    const saved = localStorage.getItem('theme') || 'light';
+    applyTheme(saved);
+</script>
+</body>
+</html>

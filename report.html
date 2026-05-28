@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SubTrackr 사이트 분석 보고서</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            min-height: 100vh;
+            padding: 30px 20px 60px;
+            transition: background 0.4s;
+        }
+        body.light { background: linear-gradient(135deg, #f5f7fa 0%, #e9ecf1 100%); }
+        body.dark  { background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 100%); }
+
+        /* 테마 토글 */
+        .header-controls { position: fixed; top: 20px; right: 20px; z-index: 100; }
+        .theme-toggle {
+            width: 50px; height: 50px; border-radius: 50%; border: none;
+            background: rgba(255,255,255,0.2); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3); cursor: pointer;
+            font-size: 22px; transition: all 0.3s;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        .theme-toggle:hover { transform: scale(1.08); background: rgba(255,255,255,0.3); }
+        body.dark .theme-toggle { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); }
+
+        /* 페이지 헤더 */
+        .page-header {
+            max-width: 980px; margin: 0 auto 36px;
+        }
+        .page-header .meta {
+            font-size: 13px; font-weight: 600; letter-spacing: 0.8px;
+            text-transform: uppercase; margin-bottom: 12px;
+            color: #667eea;
+        }
+        body.dark .page-header .meta { color: #a8d8ff; }
+        .page-header h1 {
+            font-size: 34px; font-weight: 800; line-height: 1.2; margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        body.dark .page-header h1 {
+            background: linear-gradient(135deg, #a8d8ff 0%, #d4b4ff 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .page-header .subtitle {
+            font-size: 16px; color: #666;
+        }
+        body.dark .page-header .subtitle { color: #b0b0b0; }
+
+        /* 내비게이션 탭 */
+        .nav-tabs {
+            max-width: 980px;
+            margin: 0 auto 24px;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 16px;
+            padding: 8px;
+            display: flex;
+            gap: 4px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        }
+        body.dark .nav-tabs {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+        .nav-tab {
+            flex: 1;
+            padding: 10px 8px;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            text-decoration: none;
+            text-align: center;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .nav-tab:hover { background: rgba(102, 126, 234, 0.1); color: #667eea; }
+        .nav-tab.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3); }
+        body.dark .nav-tab { color: #888; }
+        body.dark .nav-tab:hover { background: rgba(102, 126, 234, 0.15); color: #a8d8ff; }
+        body.dark .nav-tab.active { color: white; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.5); }
+        @media (max-width: 700px) { .nav-tabs { flex-wrap: wrap; } .nav-tab { flex: none; font-size: 12px; padding: 8px 10px; } }
+
+        /* 카드 공통 */
+        .card {
+            background: rgba(255,255,255,0.7); backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.5); border-radius: 22px;
+            padding: 28px; box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+        }
+        .card:hover { box-shadow: 0 12px 40px rgba(0,0,0,0.13); transform: translateY(-2px); }
+        body.dark .card {
+            background: rgba(255,255,255,0.05);
+            border-color: rgba(255,255,255,0.1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+        }
+        body.dark .card:hover { box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+
+        .card-title {
+            font-size: 16px; font-weight: 700; margin-bottom: 18px;
+            display: flex; align-items: center; gap: 10px;
+            padding-bottom: 14px;
+            border-bottom: 2px solid rgba(102,126,234,0.15);
+        }
+        body.dark .card-title { border-color: rgba(102,126,234,0.25); }
+        .card-title span { font-size: 20px; }
+
+        /* 레이아웃 */
+        .layout { max-width: 980px; margin: 0 auto; display: grid; gap: 20px; }
+        .row-2 { grid-template-columns: 1fr 1fr; }
+        .row-3 { grid-template-columns: 1fr 1fr 1fr; }
+        .row-full { grid-template-columns: 1fr; }
+        @media (max-width: 780px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+
+        /* 개요 카드 */
+        .overview-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px;
+        }
+        @media (max-width: 600px) { .overview-grid { grid-template-columns: 1fr 1fr; } }
+        .stat-chip {
+            background: rgba(102,126,234,0.08); border: 1px solid rgba(102,126,234,0.18);
+            border-radius: 12px; padding: 14px 16px; text-align: center;
+        }
+        body.dark .stat-chip { background: rgba(102,126,234,0.1); border-color: rgba(102,126,234,0.25); }
+        .stat-chip .val {
+            font-size: 22px; font-weight: 800;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        body.dark .stat-chip .val {
+            background: linear-gradient(135deg, #a8d8ff, #d4b4ff);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .stat-chip .lbl { font-size: 12px; color: #888; margin-top: 2px; }
+        body.dark .stat-chip .lbl { color: #aaa; }
+
+        .overview-desc { font-size: 14px; line-height: 1.8; color: #555; }
+        body.dark .overview-desc { color: #c0c0c0; }
+
+        /* 구조 */
+        .structure-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+        .structure-list li {
+            display: flex; align-items: flex-start; gap: 12px;
+            background: rgba(102,126,234,0.07); border: 1px solid rgba(102,126,234,0.15);
+            border-radius: 12px; padding: 12px 14px;
+            font-size: 14px; color: #444;
+        }
+        body.dark .structure-list li {
+            background: rgba(102,126,234,0.08); border-color: rgba(102,126,234,0.2); color: #c0c0c0;
+        }
+        .structure-list .order {
+            min-width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700;
+            background: linear-gradient(135deg, #667eea, #764ba2); color: white;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .section-name { font-weight: 700; color: #333; margin-right: 6px; }
+        body.dark .section-name { color: #e0e0e0; }
+
+        /* 기능 태그들 */
+        .feature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 500px) { .feature-grid { grid-template-columns: 1fr; } }
+        .feature-item {
+            background: rgba(102,126,234,0.07); border: 1px solid rgba(102,126,234,0.15);
+            border-radius: 12px; padding: 14px 16px;
+        }
+        body.dark .feature-item { background: rgba(102,126,234,0.08); border-color: rgba(102,126,234,0.2); }
+        .feature-item .fi-title { font-size: 14px; font-weight: 700; color: #333; margin-bottom: 4px; }
+        body.dark .feature-item .fi-title { color: #e0e0e0; }
+        .feature-item .fi-desc { font-size: 13px; color: #777; line-height: 1.5; }
+        body.dark .feature-item .fi-desc { color: #b0b0b0; }
+
+        /* 디자인 색상 팔레트 */
+        .design-row { display: flex; flex-direction: column; gap: 12px; }
+        .design-item {
+            display: flex; align-items: flex-start; gap: 12px;
+            font-size: 14px; color: #555;
+        }
+        body.dark .design-item { color: #b0b0b0; }
+        .design-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+        .design-item strong { color: #333; font-weight: 700; display: block; margin-bottom: 2px; }
+        body.dark .design-item strong { color: #e0e0e0; }
+
+        /* 잘한점 / 개선점 */
+        .eval-list { display: flex; flex-direction: column; gap: 12px; }
+        .eval-item {
+            display: flex; align-items: flex-start; gap: 14px;
+            padding: 14px 16px; border-radius: 14px;
+        }
+        .eval-item.good {
+            background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2);
+        }
+        .eval-item.bad {
+            background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.2);
+        }
+        body.dark .eval-item.good { background: rgba(34,197,94,0.08); border-color: rgba(34,197,94,0.25); }
+        body.dark .eval-item.bad  { background: rgba(239,68,68,0.07); border-color: rgba(239,68,68,0.2); }
+        .eval-badge {
+            font-size: 18px; flex-shrink: 0; margin-top: 1px;
+        }
+        .eval-content .eval-title { font-size: 14px; font-weight: 700; color: #333; margin-bottom: 3px; }
+        body.dark .eval-content .eval-title { color: #e0e0e0; }
+        .eval-content .eval-desc { font-size: 13px; color: #666; line-height: 1.6; }
+        body.dark .eval-content .eval-desc { color: #b0b0b0; }
+
+        /* 타겟 태그 */
+        .tag-row { display: flex; flex-wrap: wrap; gap: 10px; }
+        .tag {
+            background: rgba(102,126,234,0.1); border: 1px solid rgba(102,126,234,0.2);
+            border-radius: 20px; padding: 7px 16px;
+            font-size: 13px; font-weight: 600; color: #667eea;
+        }
+        body.dark .tag { color: #a8d8ff; background: rgba(102,126,234,0.12); border-color: rgba(102,126,234,0.25); }
+
+        /* 총평 */
+        .verdict {
+            background: linear-gradient(135deg, rgba(102,126,234,0.12) 0%, rgba(118,75,162,0.12) 100%);
+            border: 1px solid rgba(102,126,234,0.25); border-radius: 16px;
+            padding: 20px 22px; font-size: 14px; line-height: 1.8; color: #444;
+        }
+        body.dark .verdict { color: #c0c0c0; border-color: rgba(102,126,234,0.3); }
+        .verdict strong { color: #667eea; font-weight: 700; }
+        body.dark .verdict strong { color: #a8d8ff; }
+
+        /* 섹션 간격 */
+        .section { margin-bottom: 20px; }
+
+        a { color: #667eea; text-decoration: none; font-weight: 600; }
+        body.dark a { color: #a8d8ff; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body class="light">
+
+<div class="header-controls">
+    <button class="theme-toggle" id="themeToggle">☀️</button>
+</div>
+
+<nav class="nav-tabs">
+    <a href="dashboard.html" class="nav-tab">📊 대시보드</a>
+    <a href="meeting-result.html" class="nav-tab">📝 회의록</a>
+    <a href="chart.html" class="nav-tab">📈 매출 현황</a>
+    <a href="diagram.svg" class="nav-tab">🔄 업무 프로세스</a>
+    <a href="report.html" class="nav-tab active">🔍 사이트 분석</a>
+</nav>
+
+<div style="max-width:980px; margin:0 auto 36px;">
+    <div class="page-header">
+        <div class="meta">Site Analysis Report</div>
+        <h1>subtrac.kr 사이트 분석</h1>
+        <p class="subtitle">SubTrackr — 은행 연동 없는 AI 구독 관리 서비스 &nbsp;·&nbsp; 분석일: 2026-05-28</p>
+    </div>
+</div>
+
+<!-- ① 개요 -->
+<div class="layout row-full section">
+    <div class="card">
+        <div class="card-title"><span>📌</span> 서비스 개요</div>
+        <div class="overview-grid">
+            <div class="stat-chip"><div class="val">무료</div><div class="lbl">요금 정책</div></div>
+            <div class="stat-chip"><div class="val">130+</div><div class="lbl">지원 서비스</div></div>
+            <div class="stat-chip"><div class="val">11개</div><div class="lbl">지원 언어</div></div>
+        </div>
+        <p class="overview-desc">
+            <strong style="color:#333">SubTrackr</strong>는 구독 서비스를 한 곳에서 관리할 수 있는 <strong style="color:#667eea">AI 기반 구독 트래커</strong>입니다.
+            핵심 가치는 <strong style="color:#667eea">은행·금융 정보 연동 없이</strong> 사용 가능하다는 점입니다.
+            스크린샷 한 장을 업로드하면 AI가 구독 서비스를 자동으로 감지하며,
+            데이터는 기기 로컬에 저장됩니다. 광고로 운영되는 완전 무료 서비스이며,
+            운영사는 <strong style="color:#333">주식회사 헬로브이알</strong>(서울시 마포구)입니다.
+        </p>
+    </div>
+</div>
+
+<!-- ② 구조 + 타겟 -->
+<div class="layout row-2 section">
+    <div class="card">
+        <div class="card-title"><span>🗂️</span> 페이지 구조</div>
+        <ul class="structure-list">
+            <li><div class="order">1</div><div><span class="section-name">히어로</span>슬로건 + CTA 버튼 (바로 시작)</div></li>
+            <li><div class="order">2</div><div><span class="section-name">대시보드</span>월간 지출 · 활성 구독 · 다음 결제 · 절약 팁</div></li>
+            <li><div class="order">3</div><div><span class="section-name">구독 목록</span>카테고리 필터 · 캘린더 뷰 · AI 감지</div></li>
+            <li><div class="order">4</div><div><span class="section-name">핵심 특징</span>AI 감지 · 130+ 서비스 · 은행 불필요</div></li>
+            <li><div class="order">5</div><div><span class="section-name">빠른 추가</span>Netflix · YouTube · Disney+ 등 원클릭</div></li>
+            <li><div class="order">6</div><div><span class="section-name">계정/백업</span>계정·카드 관리, JSON/CSV 내보내기</div></li>
+            <li><div class="order">7</div><div><span class="section-name">블로그</span>구독 절약 팁 · 서비스 비교 콘텐츠</div></li>
+            <li><div class="order">8</div><div><span class="section-name">푸터</span>이용약관 · 개인정보처리방침 · 사업자 정보</div></li>
+        </ul>
+    </div>
+    <div class="card">
+        <div class="card-title"><span>🎯</span> 타겟 사용자</div>
+        <div class="tag-row" style="margin-bottom:18px;">
+            <span class="tag">구독 관리가 어려운 일반 사용자</span>
+            <span class="tag">개인정보 보안에 민감한 사용자</span>
+            <span class="tag">AI·OTT 다중 구독자</span>
+            <span class="tag">절약에 관심 있는 직장인</span>
+            <span class="tag">다국가 서비스 이용자</span>
+            <span class="tag">개발자 / 구독 파워유저</span>
+        </div>
+        <div class="card-title" style="margin-top:6px;"><span>🎨</span> 디자인 특징</div>
+        <div class="design-row">
+            <div class="design-item"><span class="design-icon">🖼️</span><div><strong>랜딩 = 실제 앱 UI</strong>방문 즉시 앱을 사용하는 구조로, 별도 온보딩 없이 체험 가능</div></div>
+            <div class="design-item"><span class="design-icon">🌈</span><div><strong>다크 계열 + 그라디언트</strong>보라/인디고 계열의 그라디언트, 유리 효과 카드</div></div>
+            <div class="design-item"><span class="design-icon">📱</span><div><strong>앱처럼 보이는 UI</strong>카드, 버튼, 필터 콤보박스 등 네이티브 앱 스타일</div></div>
+            <div class="design-item"><span class="design-icon">🌍</span><div><strong>한국 사용자 특화</strong>원화(₩) 기준 표시, 국내 서비스(Wavve 등) 포함</div></div>
+        </div>
+    </div>
+</div>
+
+<!-- ③ 주요 기능 -->
+<div class="layout row-full section">
+    <div class="card">
+        <div class="card-title"><span>⚙️</span> 주요 기능</div>
+        <div class="feature-grid">
+            <div class="feature-item">
+                <div class="fi-title">🤖 AI 자동 감지</div>
+                <div class="fi-desc">스크린샷·영수증 업로드 한 장으로 구독 서비스를 자동 탐지. 무료 사용자도 하루 10회 이용 가능.</div>
+            </div>
+            <div class="feature-item">
+                <div class="fi-title">📊 지출 대시보드</div>
+                <div class="fi-desc">월간 총 지출, 활성 구독 수, 다음 결제 예정, 연간 요금제 전환 시 절약 금액 제공.</div>
+            </div>
+            <div class="feature-item">
+                <div class="fi-title">📅 결제 캘린더</div>
+                <div class="fi-desc">월간 달력 뷰로 구독별 결제일 시각화. D-Day 형식으로 다음 결제 표시.</div>
+            </div>
+            <div class="feature-item">
+                <div class="fi-title">🗂️ 카테고리 필터</div>
+                <div class="fi-desc">엔터테인먼트·음악·생산성·AI/도구·클라우드·개발·쇼핑 등 10개 카테고리 분류.</div>
+            </div>
+            <div class="feature-item">
+                <div class="fi-title">⚡ 빠른 추가</div>
+                <div class="fi-desc">Netflix, YouTube Premium, Disney+, Apple TV+ 등 130+ 서비스를 원클릭으로 등록.</div>
+            </div>
+            <div class="feature-item">
+                <div class="fi-title">💾 백업 & 복원</div>
+                <div class="fi-desc">JSON / CSV 내보내기, 데이터 합치기·교체 가져오기 지원. 로컬 저장으로 프라이버시 보호.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ④ 잘한점 / 개선점 -->
+<div class="layout row-2 section">
+    <div class="card">
+        <div class="card-title"><span>✅</span> 잘한 점</div>
+        <div class="eval-list">
+            <div class="eval-item good">
+                <div class="eval-badge">🔒</div>
+                <div class="eval-content">
+                    <div class="eval-title">프라이버시 퍼스트 포지셔닝</div>
+                    <div class="eval-desc">"은행 연동 없이" + "데이터는 기기에 저장"을 최상단에 배치. 금융 앱의 가장 큰 진입 장벽을 정면으로 해소.</div>
+                </div>
+            </div>
+            <div class="eval-item good">
+                <div class="eval-badge">⚡</div>
+                <div class="eval-content">
+                    <div class="eval-title">마찰 없는 즉시 시작</div>
+                    <div class="eval-desc">"가입 없이. 바로 시작" 메시지로 회원가입 부담 제거. 랜딩 페이지 자체가 앱이라 즉시 체험 가능.</div>
+                </div>
+            </div>
+            <div class="eval-item good">
+                <div class="eval-badge">🤖</div>
+                <div class="eval-content">
+                    <div class="eval-title">AI 기능의 명확한 차별화</div>
+                    <div class="eval-desc">스크린샷 한 장 → AI 자동 감지라는 구체적인 플로우 제시. 경쟁 앱 대비 뚜렷한 USP.</div>
+                </div>
+            </div>
+            <div class="eval-item good">
+                <div class="eval-badge">📝</div>
+                <div class="eval-content">
+                    <div class="eval-title">SEO 블로그 콘텐츠 전략</div>
+                    <div class="eval-desc">넷플릭스 해지법·구독 절약 팁 등 검색 수요가 높은 콘텐츠로 유기 트래픽 확보. 콘텐츠 마케팅 적극 활용.</div>
+                </div>
+            </div>
+            <div class="eval-item good">
+                <div class="eval-badge">🇰🇷</div>
+                <div class="eval-content">
+                    <div class="eval-title">한국 사용자 최적화</div>
+                    <div class="eval-desc">원화(₩) 기준 표시, 국내 서비스(Wavve) 기본 탑재, 한국어 UI. 글로벌 서비스 대비 로컬 경쟁력.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title"><span>⚠️</span> 개선할 점</div>
+        <div class="eval-list">
+            <div class="eval-item bad">
+                <div class="eval-badge">😵</div>
+                <div class="eval-content">
+                    <div class="eval-title">랜딩 페이지와 앱 UI 혼재</div>
+                    <div class="eval-desc">신규 방문자에게 서비스 소개와 실제 앱이 섞여 노출. "이게 소개인가 앱인가" 혼란을 줄 수 있음. 별도 히어로/소개 섹션 강화 필요.</div>
+                </div>
+            </div>
+            <div class="eval-item bad">
+                <div class="eval-badge">💬</div>
+                <div class="eval-content">
+                    <div class="eval-title">사회적 증거(Social Proof) 부재</div>
+                    <div class="eval-desc">사용자 리뷰, 별점, 가입자 수 통계 등이 보이지 않음. 신뢰 형성에 결정적인 요소 부족.</div>
+                </div>
+            </div>
+            <div class="eval-item bad">
+                <div class="eval-badge">💰</div>
+                <div class="eval-content">
+                    <div class="eval-title">수익 모델 불투명</div>
+                    <div class="eval-desc">"광고로 운영"이라는 안내가 푸터에만 있음. 광고가 어떻게 노출되는지, 유료 플랜 계획이 있는지 불명확. 사용자 불안 요소.</div>
+                </div>
+            </div>
+            <div class="eval-item bad">
+                <div class="eval-badge">📱</div>
+                <div class="eval-content">
+                    <div class="eval-title">모바일 앱 접근성 미흡</div>
+                    <div class="eval-desc">구독 관리는 모바일이 주 사용 환경임에도 앱스토어/플레이스토어 다운로드 링크나 모바일 앱 안내가 눈에 띄지 않음.</div>
+                </div>
+            </div>
+            <div class="eval-item bad">
+                <div class="eval-badge">🔔</div>
+                <div class="eval-content">
+                    <div class="eval-title">알림 기능 안내 부재</div>
+                    <div class="eval-desc">결제 D-Day 표시는 있지만 푸시/이메일 알림 기능 여부가 불명확. 구독 관리의 핵심 기능이므로 명확한 안내 필요.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ⑤ 총평 -->
+<div class="layout row-full section">
+    <div class="card">
+        <div class="card-title"><span>🏆</span> 총평</div>
+        <div class="verdict">
+            SubTrackr는 <strong>"은행 연동 없이"</strong>라는 명확한 포지셔닝과 <strong>AI 자동 감지</strong>라는 기술적 차별점을 바탕으로
+            구독 관리 시장에서 뚜렷한 존재감을 갖춘 서비스입니다.
+            특히 국내 사용자에게 친숙한 UX와 실용적인 블로그 콘텐츠 전략은 눈에 띄는 강점입니다.<br><br>
+            다만 랜딩 페이지가 소개와 앱 기능이 혼재되어 <strong>신규 방문자의 첫인상</strong>이 다소 산만하며,
+            사용자 후기 등 <strong>신뢰 신호</strong>가 부족한 점은 전환율 개선의 핵심 과제입니다.
+            모바일 앱 경험 강화와 수익 모델의 투명한 안내가 더해진다면
+            장기적으로 <strong>구독 관리 분야의 국내 대표 서비스</strong>로 자리잡을 가능성이 충분합니다.
+        </div>
+    </div>
+</div>
+
+<script>
+    const toggle = document.getElementById('themeToggle');
+    function applyTheme(t) {
+        document.body.className = t;
+        localStorage.setItem('theme', t);
+        toggle.textContent = t === 'dark' ? '☀️' : '🌙';
+    }
+    toggle.addEventListener('click', () => {
+        applyTheme(document.body.classList.contains('dark') ? 'light' : 'dark');
+    });
+    applyTheme(localStorage.getItem('theme') || 'light');
+</script>
+</body>
+</html>
