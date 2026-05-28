@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>워크숍 진행 가이드</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            min-height: 100vh; padding: 30px 20px 80px;
+            transition: background 0.4s;
+        }
+        body.light { background: linear-gradient(135deg, #f5f7fa 0%, #e9ecf1 100%); }
+        body.dark  { background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 100%); }
+
+        .header-controls { position: fixed; top: 20px; right: 20px; z-index: 100; }
+        .theme-toggle {
+            width: 50px; height: 50px; border-radius: 50%; border: none;
+            background: rgba(255,255,255,0.2); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3); cursor: pointer;
+            font-size: 22px; transition: all 0.3s;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        .theme-toggle:hover { transform: scale(1.08); }
+        body.dark .theme-toggle { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); }
+
+        .wrap { max-width: 900px; margin: 0 auto; }
+
+        .nav-tabs {
+            display: flex; gap: 6px; flex-wrap: wrap;
+            background: rgba(255,255,255,0.15); backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding: 12px 20px; margin-bottom: 30px;
+        }
+        body.dark .nav-tabs { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); }
+        .nav-tab {
+            padding: 8px 16px; border-radius: 20px; text-decoration: none;
+            font-size: 13px; font-weight: 500; transition: all 0.2s;
+            color: #555;
+        }
+        body.dark .nav-tab { color: rgba(255,255,255,0.6); }
+        .nav-tab:hover { background: rgba(102,126,234,0.15); color: #667eea; }
+        .nav-tab.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff; box-shadow: 0 4px 12px rgba(102,126,234,0.4);
+        }
+
+        /* 페이지 헤더 */
+        .page-title {
+            font-size: 36px; font-weight: 800; margin-bottom: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        body.dark .page-title {
+            background: linear-gradient(135deg, #a8d8ff 0%, #d4b4ff 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .page-sub { font-size: 15px; color: #777; margin-bottom: 36px; }
+        body.dark .page-sub { color: #aaa; }
+
+        /* 카드 */
+        .card {
+            background: rgba(255,255,255,0.7); backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.5); border-radius: 22px;
+            padding: 28px; box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+            margin-bottom: 20px; transition: all 0.3s;
+        }
+        body.dark .card {
+            background: rgba(255,255,255,0.05);
+            border-color: rgba(255,255,255,0.1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+        }
+
+        .card-title {
+            font-size: 18px; font-weight: 700; margin-bottom: 18px;
+            padding-bottom: 12px; border-bottom: 2px solid rgba(102,126,234,0.2);
+            display: flex; align-items: center; gap: 10px; color: #333;
+        }
+        body.dark .card-title { color: #e0e0e0; border-color: rgba(102,126,234,0.3); }
+
+        /* 목차 */
+        .toc { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+        .toc li a {
+            display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+            border-radius: 10px; text-decoration: none; font-size: 14px; font-weight: 600;
+            color: #555; transition: all 0.2s;
+            background: rgba(102,126,234,0.05); border: 1px solid rgba(102,126,234,0.1);
+        }
+        .toc li a:hover { background: rgba(102,126,234,0.12); color: #667eea; }
+        body.dark .toc li a { color: #bbb; }
+        body.dark .toc li a:hover { color: #a8d8ff; }
+        .toc .num {
+            min-width: 24px; height: 24px; border-radius: 50%; font-size: 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2); color: white;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* 스텝 섹션 */
+        .step { margin-bottom: 36px; }
+        .step-header {
+            display: flex; align-items: center; gap: 14px; margin-bottom: 16px;
+        }
+        .step-badge {
+            min-width: 36px; height: 36px; border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2); color: white;
+            font-size: 16px; font-weight: 800;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 12px rgba(102,126,234,0.4);
+        }
+        .step-title { font-size: 20px; font-weight: 700; color: #333; }
+        body.dark .step-title { color: #e0e0e0; }
+
+        /* 텍스트 */
+        p { font-size: 14px; line-height: 1.8; color: #555; margin-bottom: 12px; }
+        body.dark p { color: #b0b0b0; }
+        strong { color: #333; font-weight: 700; }
+        body.dark strong { color: #e0e0e0; }
+
+        /* 코드 블록 */
+        pre {
+            background: rgba(15,15,35,0.85); backdrop-filter: blur(10px);
+            border: 1px solid rgba(102,126,234,0.3); border-radius: 14px;
+            padding: 20px; overflow-x: auto; margin: 14px 0;
+        }
+        body.light pre { background: rgba(30,30,60,0.9); }
+        code {
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 13px; line-height: 1.7; color: #e0e0e0;
+        }
+        .inline-code {
+            background: rgba(102,126,234,0.1); border: 1px solid rgba(102,126,234,0.2);
+            border-radius: 6px; padding: 2px 7px;
+            font-family: 'Consolas', monospace; font-size: 13px; color: #667eea;
+        }
+        body.dark .inline-code { color: #a8d8ff; background: rgba(102,126,234,0.15); }
+
+        /* 하이라이트 키워드 */
+        .kw-blue { color: #79c0ff; }
+        .kw-green { color: #7ee787; }
+        .kw-yellow { color: #f0c000; }
+        .kw-pink { color: #ff9999; }
+        .kw-purple { color: #d2a8ff; }
+        .kw-comment { color: #8b949e; }
+
+        /* 파일 구조 트리 */
+        .tree {
+            background: rgba(15,15,35,0.85); border: 1px solid rgba(102,126,234,0.3);
+            border-radius: 14px; padding: 20px;
+            font-family: 'Consolas', monospace; font-size: 13px;
+            line-height: 1.9; color: #e0e0e0; margin: 14px 0;
+        }
+        .tree .dir { color: #79c0ff; font-weight: 700; }
+        .tree .file { color: #7ee787; }
+        .tree .note { color: #8b949e; }
+        .tree .important { color: #ffa657; }
+
+        /* 체크리스트 */
+        .checklist { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+        .checklist li {
+            display: flex; align-items: flex-start; gap: 10px;
+            padding: 10px 14px; border-radius: 10px; font-size: 14px;
+            background: rgba(102,126,234,0.07); border: 1px solid rgba(102,126,234,0.15);
+            color: #555; line-height: 1.5;
+        }
+        body.dark .checklist li { color: #b0b0b0; background: rgba(102,126,234,0.08); border-color: rgba(102,126,234,0.2); }
+        .checklist .icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+        /* 경고 박스 */
+        .warn {
+            background: rgba(255,100,100,0.08); border: 1px solid rgba(255,100,100,0.25);
+            border-radius: 12px; padding: 14px 16px;
+            font-size: 14px; color: #c0392b; margin: 12px 0; line-height: 1.6;
+        }
+        body.dark .warn { color: #ff9999; background: rgba(255,100,100,0.07); }
+
+        .tip {
+            background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.25);
+            border-radius: 12px; padding: 14px 16px;
+            font-size: 14px; color: #166534; margin: 12px 0; line-height: 1.6;
+        }
+        body.dark .tip { color: #86efac; background: rgba(34,197,94,0.07); }
+
+        /* 디바이더 */
+        hr { border: none; border-top: 2px solid rgba(102,126,234,0.15); margin: 28px 0; }
+    </style>
+</head>
+<body class="light">
+
+<div class="header-controls">
+    <button class="theme-toggle" id="themeToggle">☀️</button>
+</div>
+
+<nav class="nav-tabs">
+    <a href="dashboard.html" class="nav-tab">📊 대시보드</a>
+    <a href="meeting-result.html" class="nav-tab">📝 회의록</a>
+    <a href="chart.html" class="nav-tab">📈 매출 현황</a>
+    <a href="diagram.svg" class="nav-tab">🔄 업무 프로세스</a>
+    <a href="report.html" class="nav-tab">🔍 사이트 분석</a>
+    <a href="workshop-guide.html" class="nav-tab active">📚 워크숍 가이드</a>
+</nav>
+
+<div class="wrap">
+
+    <div style="margin-bottom: 36px;">
+        <div class="page-title">📘 워크숍 진행 가이드</div>
+        <div class="page-sub">Claude Code로 김비서 프로젝트를 처음부터 끝까지 재현하는 상세 가이드</div>
+    </div>
+
+    <!-- 목차 -->
+    <div class="card">
+        <div class="card-title">📋 목차</div>
+        <ul class="toc">
+            <li><a href="#s1"><span class="num">1</span> 프로젝트 구조 및 준비</a></li>
+            <li><a href="#s2"><span class="num">2</span> 기본 페이지 생성 (index.html + dashboard.html)</a></li>
+            <li><a href="#s3"><span class="num">3</span> 프리미엄 디자인 시스템 (글래스모피즘 + 다크모드)</a></li>
+            <li><a href="#s4"><span class="num">4</span> 회의록 페이지 (meeting-result.html)</a></li>
+            <li><a href="#s5"><span class="num">5</span> 매출 차트 (chart.html) — 외부 라이브러리 없이 SVG</a></li>
+            <li><a href="#s6"><span class="num">6</span> SVG 다이어그램 (diagram.svg)</a></li>
+            <li><a href="#s7"><span class="num">7</span> 사이트 분석 리포트 (report.html)</a></li>
+            <li><a href="#s8"><span class="num">8</span> 공통 내비게이션 탭 (양방향 연결)</a></li>
+            <li><a href="#s9"><span class="num">9</span> Git 초기화 및 GitHub Push</a></li>
+            <li><a href="#s10"><span class="num">10</span> 디자인 시스템 치트시트</a></li>
+        </ul>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="card step" id="s1">
+        <div class="step-header">
+            <div class="step-badge">1</div>
+            <div class="step-title">프로젝트 구조 및 준비</div>
+        </div>
+
+        <p>워크숍 실습 폴더의 최종 파일 구조입니다. 아래 구조를 참고해 프로젝트를 구성합니다.</p>
+
+        <div class="tree">
+<span class="dir">워크숍-실습/</span>
+├── <span class="file">index.html</span>             <span class="note"># 소개 메인 페이지</span>
+├── <span class="file">dashboard.html</span>         <span class="note"># 업무 대시보드</span>
+├── <span class="file">meeting-result.html</span>    <span class="note"># 회의록 보고서</span>
+├── <span class="file">chart.html</span>             <span class="note"># 매출 차트</span>
+├── <span class="file">diagram.svg</span>            <span class="note"># 업무 프로세스 다이어그램</span>
+├── <span class="file">report.html</span>            <span class="note"># 사이트 분석 리포트</span>
+├── <span class="file">workshop-guide.html</span>    <span class="note"># 이 가이드 문서</span>
+├── <span class="important">.env.local</span>             <span class="note"># GitHub 토큰 (gitignore됨)</span>
+├── <span class="file">.gitignore</span>
+├── <span class="dir">김비서-데이터/</span>
+│   ├── <span class="file">매출데이터.csv</span>
+│   ├── <span class="file">업무목록.csv</span>
+│   ├── <span class="file">주간일정.txt</span>
+│   ├── <span class="file">프로젝트현황.csv</span>
+│   └── <span class="file">회의록.txt</span>
+└── <span class="dir">정리해줘/</span>
+    ├── <span class="dir">보고서/</span>    <span class="note"># 보고서_초안 등 4개</span>
+    ├── <span class="dir">메모/</span>      <span class="note"># 기획_메모 등 5개</span>
+    ├── <span class="dir">업무/</span>      <span class="note"># 할일, 나중에정리</span>
+    └── <span class="dir">기타/</span>      <span class="note"># temp.csv 등 4개</span>
+        </div>
+
+        <div class="tip">💡 <strong>폴더 정리 팁:</strong> "정리해줘" 폴더처럼 파일이 혼재된 경우, Claude에게 <strong>"정리해줘 폴더 안에 있는 파일만 보고서/메모/업무/기타로 분류해줘"</strong>처럼 범위를 명확히 지정하세요.</div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="card step" id="s2">
+        <div class="step-header">
+            <div class="step-badge">2</div>
+            <div class="step-title">기본 페이지 생성</div>
+        </div>
+
+        <p><strong>index.html</strong>은 소개 랜딩 페이지, <strong>dashboard.html</strong>은 데이터 기반 대시보드입니다. Claude에게 아래 형식으로 요청합니다.</p>
+
+<pre><code><span class="kw-comment"># 요청 프롬프트 예시</span>
+<span class="kw-yellow">[파일 1]</span> index.html — 김비서 소개 메인페이지
+  - 큰 제목 "김비서를 소개합니다"
+  - 한 줄 소개 + 김비서가 하는 일 3가지
+  - [내 대시보드 보기] 큰 버튼 → dashboard.html
+
+<span class="kw-yellow">[파일 2]</span> dashboard.html — 업무 대시보드
+  [데이터] 김비서-데이터 폴더의 모든 파일을 읽어줘
+  [구성] 한 화면에 4개 섹션:
+    1. 할 일 목록 (체크박스, 우선순위 색상)
+    2. 이번 주 일정 (월~금 표)
+    3. 프로젝트 진행률 (프로그레스 바)
+    4. 매출 요약 (숫자 카드)
+  [상단] "← 메인" 링크 (index.html로)
+
+<span class="kw-yellow">[스타일]</span> 흰 배경, 카드 레이아웃, 둥근 모서리
+<span class="kw-yellow">[실행]</span> 작업 끝나면 index.html을 브라우저에 열어줘</code></pre>
+
+        <p><strong>dashboard.html</strong>에서 데이터는 CSV를 직접 읽지 않고 JavaScript 배열로 하드코딩됩니다. 데이터 변경 시 script 내 배열을 수정하면 됩니다.</p>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="card step" id="s3">
+        <div class="step-header">
+            <div class="step-badge">3</div>
+            <div class="step-title">프리미엄 디자인 시스템</div>
+        </div>
+
+        <p>글래스모피즘 + 그라디언트 배경 + 다크/라이트 모드를 적용합니다. 모든 페이지에 동일하게 적용해야 통일감이 생깁니다.</p>
+
+<pre><code><span class="kw-comment"># 업그레이드 요청 프롬프트</span>
+index.html과 dashboard.html을 프리미엄 디자인으로 업그레이드해줘
+<span class="kw-yellow">[디자인]</span> 글래스모피즘, 그라디언트 배경, 부드러운 그림자
+<span class="kw-yellow">[추가]</span> 다크/라이트 모드 토글 (우측 상단, localStorage 저장 — 두 페이지 공통)
+<span class="kw-yellow">[다크 색상]</span> 배경 #0f0f23, 카드 반투명 글래스, 텍스트 #e0e0e0
+<span class="kw-yellow">[주의]</span> 두 페이지 같은 톤으로 통일, 기존 데이터·기능·링크는 그대로 유지</code></pre>
+
+        <p>핵심 CSS 패턴은 다음과 같습니다:</p>
+
+<pre><code><span class="kw-comment">/* 배경 */</span>
+<span class="kw-blue">body.light</span> { background: <span class="kw-green">linear-gradient(135deg, #f5f7fa 0%, #e9ecf1 100%)</span>; }
+<span class="kw-blue">body.dark</span>  { background: <span class="kw-green">linear-gradient(135deg, #0f0f23 0%, #1a1a3e 100%)</span>; }
+
+<span class="kw-comment">/* 글래스 카드 */</span>
+<span class="kw-blue">.card</span> {
+  background: <span class="kw-green">rgba(255, 255, 255, 0.7)</span>;
+  backdrop-filter: <span class="kw-yellow">blur(20px)</span>;
+  border: 1px solid <span class="kw-green">rgba(255, 255, 255, 0.5)</span>;
+  border-radius: <span class="kw-yellow">24px</span>;
+  box-shadow: 0 8px 32px <span class="kw-green">rgba(0, 0, 0, 0.1)</span>;
+}
+<span class="kw-blue">body.dark .card</span> {
+  background: <span class="kw-green">rgba(255, 255, 255, 0.05)</span>;
+  border-color: <span class="kw-green">rgba(255, 255, 255, 0.1)</span>;
+}
+
+<span class="kw-comment">/* 그라디언트 텍스트 */</span>
+<span class="kw-blue">h1</span> {
+  background: <span class="kw-green">linear-gradient(135deg, #667eea 0%, #764ba2 100%)</span>;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}</code></pre>
+
+        <p>다크/라이트 모드 토글 JavaScript — 모든 페이지에 동일하게 적용합니다:</p>
+
+<pre><code><span class="kw-blue">const</span> toggle = document.getElementById(<span class="kw-green">'themeToggle'</span>);
+
+<span class="kw-blue">function</span> <span class="kw-yellow">applyTheme</span>(t) {
+  document.body.className = t;
+  localStorage.setItem(<span class="kw-green">'theme'</span>, t);
+  toggle.textContent = t === <span class="kw-green">'dark'</span> ? <span class="kw-green">'☀️'</span> : <span class="kw-green">'🌙'</span>;
+}
+
+toggle.addEventListener(<span class="kw-green">'click'</span>, () => {
+  applyTheme(document.body.classList.contains(<span class="kw-green">'dark'</span>) ? <span class="kw-green">'light'</span> : <span class="kw-green">'dark'</span>);
+});
+
+applyTheme(localStorage.getItem(<span class="kw-green">'theme'</span>) || <span class="kw-green">'light'</span>); <span class="kw-comment">// 초기화</span></code></pre>
+
+        <div class="tip">💡 <strong>새 페이지 추가 시:</strong> 위 CSS + JS 패턴을 복사하고, <span class="inline-code">body</span> 태그에 <span class="inline-code">class="light"</span>를 추가하면 기존 페이지와 자동으로 테마가 동기화됩니다 (localStorage 공유).</div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="card step" id="s4">
+        <div class="step-header">
+            <div class="step-badge">4</div>
+            <div class="step-title">회의록 페이지 (meeting-result.html)</div>
+        </div>
+
+        <p>데이터 파일을 입력으로 받아 구조화된 HTML 보고서를 생성합니다.</p>
+
+<pre><code><span class="kw-yellow">[입력]</span> 김비서-데이터/회의록.txt
+<span class="kw-yellow">[출력]</span> meeting-result.html (별도 파일)
+<span class="kw-yellow">[구성]</span>
+  - 회의 기본 정보 (날짜, 참석자)
+  - 논의 내용 요약 (3~5줄)
+  - 액션 아이템 (담당자 | 할 일 | 기한)
+<span class="kw-yellow">[스타일]</span> 깔끔한 표, 인쇄 가능한 레이아웃
+<span class="kw-yellow">[주의]</span> dashboard.html은 수정하지 마</code></pre>
+
+        <p><strong>인쇄 가능한 레이아웃</strong>은 <span class="inline-code">@media print</span>로 구현합니다:</p>
+
+<pre><code><span class="kw-blue">@media print</span> {
+  .header-controls { display: <span class="kw-yellow">none</span>; }      <span class="kw-comment">/* 버튼 숨김 */</span>
+  .container {
+    background: white; border: none;
+    box-shadow: none; border-radius: 0;
+  }
+  .nav-link { display: <span class="kw-yellow">none</span>; }
+}</code></pre>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="card step" id="s5">
+        <div class="step-header">
+            <div class="step-badge">5</div>
+            <div class="step-title">매출 차트 (chart.html) — 외부 라이브러리 없이</div>
+        </div>
+
+        <p>Chart.js 같은 외부 라이브러리 없이 <strong>순수 SVG + JavaScript</strong>로 선 그래프와 막대 차트를 구현합니다.</p>
+
+<pre><code><span class="kw-yellow">[입력]</span> 김비서-데이터/매출데이터.csv
+<span class="kw-yellow">[출력]</span> chart.html (별도 파일)
+<span class="kw-yellow">[차트]</span> 월별 매출 추이 (선 그래프) + 제품별 비교 (막대)
+<span class="kw-yellow">[구현]</span> HTML+CSS+JS만 (외부 라이브러리 없이)
+<span class="kw-yellow">[스타일]</span> 파란/초록 계열, 숫자에 쉼표</code></pre>
+
+        <p>SVG 그리기의 핵심 패턴입니다:</p>
+
+<pre><code><span class="kw-comment">// SVG 요소 생성 헬퍼</span>
+<span class="kw-blue">function</span> <span class="kw-yellow">svgEl</span>(tag, attrs) {
+  <span class="kw-blue">const</span> el = document.createElementNS(<span class="kw-green">'http://www.w3.org/2000/svg'</span>, tag);
+  Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+  <span class="kw-blue">return</span> el;
+}
+
+<span class="kw-comment">// 좌표 계산 (데이터 → 픽셀 변환)</span>
+<span class="kw-blue">const</span> xOf = i => pad.left + (i / (n - 1)) * cw;
+<span class="kw-blue">const</span> yOf = v => pad.top + ch - (v / maxV) * ch;
+
+<span class="kw-comment">// 선 그리기</span>
+<span class="kw-blue">const</span> linePath = <span class="kw-green">`M </span>${<span class="kw-yellow">points.map</span>((v, i) => <span class="kw-green">`</span>${<span class="kw-yellow">xOf(i)</span>},${<span class="kw-yellow">yOf(v)</span>}<span class="kw-green">`</span>).join(<span class="kw-green">' L '</span>)}<span class="kw-green">`</span>;
+svg.appendChild(svgEl(<span class="kw-green">'path'</span>, { d: linePath, fill: <span class="kw-green">'none'</span>, stroke: <span class="kw-green">'#4facfe'</span>, <span class="kw-green">'stroke-width'</span>: 2.5 }));
+
+<span class="kw-comment">// 숫자 포맷 (쉼표)</span>
+<span class="kw-blue">const</span> fmt = n => n.toLocaleString(<span class="kw-green">'ko-KR'</span>);</code></pre>
+
+        <div class="tip">💡 다크/라이트 모드 전환 시 SVG도 다시 그려야 합니다. <span class="inline-code">applyTheme()</span> 안에서 <span class="inline-code">drawLine()</span>과 <span class="inline-code">drawBar()</span>를 호출하세요.</div>
+    </div>
+
+    <!-- STEP 6 -->
+    <div class="card step" id="s6">
+        <div class="step-header">
+            <div class="step-badge">6</div>
+            <div class="step-title">SVG 다이어그램 (diagram.svg)</div>
+        </div>
+
+        <p>HTML 없이 순수 SVG 파일로 플로우차트를 만듭니다.</p>
+
+<pre><code><span class="kw-yellow">[출력]</span> diagram.svg (별도 파일)
+<span class="kw-yellow">[내용]</span> 기획 → 제작 → 검토 → 배포 → 분석 (5단계)
+<span class="kw-yellow">[디자인]</span> 가로 화살표, 둥근 사각형, 각 단계별 파스텔 색상
+<span class="kw-yellow">[크기]</span> 가로 800px, 세로 200px</code></pre>
+
+        <p>박스 좌표 계산 공식 (5개 박스 + 4개 화살표, 양쪽 여백 32px):</p>
+
+<pre><code><span class="kw-comment">// 박스 너비 120px, 화살표 구역 34px, 여백 32px</span>
+<span class="kw-comment">// 5*120 + 4*34 + 32*2 = 736 + 64 = 800 ✓</span>
+
+박스 x 좌표: 32, 186, 340, 494, 648
+텍스트 중앙 x: 92, 246, 400, 554, 708
+화살표: (152→184), (306→338), (460→492), (614→646)</code></pre>
+
+        <p>파스텔 색상 조합:</p>
+
+<pre><code>기획  → fill="url(#g1)"  <span class="kw-comment">#FFE4EF → #FFBDD5  (핑크)</span>
+제작  → fill="url(#g2)"  <span class="kw-comment">#DBEEFF → #B6D9FF  (하늘)</span>
+검토  → fill="url(#g3)"  <span class="kw-comment">#D8F8DD → #B2EDBA  (초록)</span>
+배포  → fill="url(#g4)"  <span class="kw-comment">#FFF4CC → #FFE680  (노랑)</span>
+분석  → fill="url(#g5)"  <span class="kw-comment">#F0E4FF → #DBBEFF  (보라)</span></code></pre>
+    </div>
+
+    <!-- STEP 7 -->
+    <div class="card step" id="s7">
+        <div class="step-header">
+            <div class="step-badge">7</div>
+            <div class="step-title">사이트 분석 리포트 (report.html)</div>
+        </div>
+
+        <p>웹사이트 URL을 입력받아 실제 페이지를 분석한 후 구조화된 리포트를 생성합니다.</p>
+
+<pre><code><span class="kw-yellow">[URL]</span> https://분석할사이트.com/
+<span class="kw-yellow">[출력]</span> report.html (별도 파일)
+<span class="kw-yellow">[분석]</span> 사이트 구조, 디자인, 주요 기능, 잘한점/개선점
+<span class="kw-yellow">[형식]</span> 항목별 카드, 깔끔한 레이아웃</code></pre>
+
+        <p>Claude는 내부적으로 <strong>WebFetch → 페이지 텍스트 추출 → 구조 파악 → HTML 생성</strong> 순서로 작동합니다. 분석 항목은 아래를 참고하세요:</p>
+
+        <ul class="checklist">
+            <li><span class="icon">📌</span> 서비스 개요 (목적, 핵심 가치, 운영사)</li>
+            <li><span class="icon">🗂️</span> 페이지 구조 (섹션별 흐름)</li>
+            <li><span class="icon">🎯</span> 타겟 사용자</li>
+            <li><span class="icon">⚙️</span> 주요 기능 목록</li>
+            <li><span class="icon">🎨</span> 디자인 특징</li>
+            <li><span class="icon">✅</span> 잘한 점 (3개 이상)</li>
+            <li><span class="icon">⚠️</span> 개선할 점 (3개 이상)</li>
+            <li><span class="icon">🏆</span> 총평</li>
+        </ul>
+    </div>
+
+    <!-- STEP 8 -->
+    <div class="card step" id="s8">
+        <div class="step-header">
+            <div class="step-badge">8</div>
+            <div class="step-title">공통 내비게이션 탭 (양방향 연결)</div>
+        </div>
+
+        <p>모든 페이지에서 서로 이동할 수 있도록 공통 nav를 추가합니다. 현재 페이지는 <span class="inline-code">active</span> 클래스로 강조합니다.</p>
+
+<pre><code><span class="kw-comment">/* 1단계: CSS 추가 (각 파일 &lt;style&gt; 안에) */</span>
+<span class="kw-blue">.nav-tabs</span> {
+  max-width: <span class="kw-yellow">1200px</span>; margin: 0 auto 24px;
+  background: rgba(255,255,255,0.7); backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.5); border-radius: 16px;
+  padding: 8px; display: flex; gap: 4px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+}
+<span class="kw-blue">.nav-tab</span> {
+  flex: 1; padding: 10px 8px; border-radius: 10px; border: none;
+  background: transparent; cursor: pointer;
+  font-size: 14px; font-weight: 600; color: #666;
+  text-decoration: none; text-align: center; transition: all 0.2s;
+}
+<span class="kw-blue">.nav-tab.active</span> {
+  background: linear-gradient(135deg, <span class="kw-green">#667eea</span> 0%, <span class="kw-green">#764ba2</span> 100%);
+  color: white; box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+}</code></pre>
+
+<pre><code><span class="kw-comment">&lt;!-- 2단계: HTML 추가 (각 파일마다 현재 페이지에만 active) --&gt;</span>
+<span class="kw-blue">&lt;nav</span> class="nav-tabs"<span class="kw-blue">&gt;</span>
+  <span class="kw-blue">&lt;a</span> href="dashboard.html"      class="nav-tab <span class="kw-pink">active</span>"<span class="kw-blue">&gt;</span>📊 대시보드<span class="kw-blue">&lt;/a&gt;</span>
+  <span class="kw-blue">&lt;a</span> href="meeting-result.html" class="nav-tab"<span class="kw-blue">&gt;</span>📝 회의록<span class="kw-blue">&lt;/a&gt;</span>
+  <span class="kw-blue">&lt;a</span> href="chart.html"          class="nav-tab"<span class="kw-blue">&gt;</span>📈 매출 현황<span class="kw-blue">&lt;/a&gt;</span>
+  <span class="kw-blue">&lt;a</span> href="diagram.svg"         class="nav-tab"<span class="kw-blue">&gt;</span>🔄 업무 프로세스<span class="kw-blue">&lt;/a&gt;</span>
+  <span class="kw-blue">&lt;a</span> href="report.html"         class="nav-tab"<span class="kw-blue">&gt;</span>🔍 사이트 분석<span class="kw-blue">&lt;/a&gt;</span>
+<span class="kw-blue">&lt;/nav&gt;</span></code></pre>
+
+        <div class="tip">💡 각 파일에서 자기 자신에 해당하는 탭에만 <span class="inline-code">active</span> 클래스를 붙입니다. max-width는 파일마다 다르게 설정하세요 (dashboard: 1200px, chart: 1100px, report: 980px, meeting: 900px).</div>
+    </div>
+
+    <!-- STEP 9 -->
+    <div class="card step" id="s9">
+        <div class="step-header">
+            <div class="step-badge">9</div>
+            <div class="step-title">Git 초기화 및 GitHub Push</div>
+        </div>
+
+        <div class="warn">⚠️ <strong>보안 주의:</strong> GitHub 토큰을 Claude 대화창에 직접 붙여넣으면 대화 로그에 남습니다. 토큰은 <span class="inline-code">.env.local</span>에만 저장하고, 다음에는 파일에서 직접 참조하도록 요청하세요.</div>
+
+        <p><strong>.gitignore 먼저 생성</strong> — push 전에 반드시 확인합니다:</p>
+
+<pre><code><span class="kw-comment"># .gitignore</span>
+<span class="kw-yellow">.env.local</span>
+<span class="kw-yellow">.env*.local</span>
+<span class="kw-yellow">.env</span>
+<span class="kw-yellow">*.env</span>
+<span class="kw-yellow">.claude/</span></code></pre>
+
+        <p>전체 Git 설정 및 Push 명령어:</p>
+
+<pre><code><span class="kw-comment"># 1. Git 초기화</span>
+git init
+
+<span class="kw-comment"># 2. 사용자 정보 설정</span>
+git config user.email <span class="kw-green">"your@email.com"</span>
+git config user.name  <span class="kw-green">"YourGithubID"</span>
+
+<span class="kw-comment"># 3. gitignore 확인 후 스테이징</span>
+git add .
+git status --short    <span class="kw-comment"># .env.local이 없어야 함!</span>
+
+<span class="kw-comment"># 4. 커밋</span>
+git commit -m <span class="kw-green">"Add project files"</span>
+
+<span class="kw-comment"># 5. 브랜치 설정 및 push (토큰 인증)</span>
+git branch -M main
+git remote add origin https://<span class="kw-yellow">TOKEN</span>@github.com/<span class="kw-yellow">USERNAME</span>/<span class="kw-yellow">REPO</span>.git
+git push -u origin main
+
+<span class="kw-comment"># gitignore 적용 확인</span>
+git check-ignore -v .env.local    <span class="kw-comment"># 출력이 있으면 정상</span></code></pre>
+
+        <ul class="checklist">
+            <li><span class="icon">✅</span> <strong>.env.local</strong>이 <span class="inline-code">git status</span>에 나타나지 않아야 합니다</li>
+            <li><span class="icon">✅</span> <strong>.claude/</strong> 폴더도 gitignore 처리합니다</li>
+            <li><span class="icon">✅</span> push 후 GitHub 레포에서 파일 목록을 직접 확인합니다</li>
+            <li><span class="icon">✅</span> 대화에 노출된 토큰은 즉시 폐기하고 재발급합니다</li>
+        </ul>
+    </div>
+
+    <!-- STEP 10 -->
+    <div class="card step" id="s10">
+        <div class="step-header">
+            <div class="step-badge">10</div>
+            <div class="step-title">디자인 시스템 치트시트</div>
+        </div>
+
+        <p>이 프로젝트에서 사용한 색상과 값 모음입니다. 새 파일 추가 시 동일하게 사용하세요.</p>
+
+<pre><code><span class="kw-comment">/* ── 색상 팔레트 ───────────────────────── */</span>
+메인 그라디언트  : <span class="kw-green">#667eea → #764ba2</span>  (인디고-퍼플)
+다크 메인        : <span class="kw-green">#a8d8ff → #d4b4ff</span>  (연청-연보라)
+라이트 배경      : <span class="kw-green">#f5f7fa → #e9ecf1</span>
+다크 배경        : <span class="kw-green">#0f0f23 → #1a1a3e</span>
+텍스트 (라이트)  : <span class="kw-green">#333</span>
+텍스트 (다크)    : <span class="kw-green">#e0e0e0</span>
+서브 텍스트      : <span class="kw-green">#666 / #b0b0b0</span>
+
+<span class="kw-comment">/* ── 카드 ─────────────────────────────── */</span>
+border-radius    : <span class="kw-yellow">24px</span>  (카드)  <span class="kw-yellow">16px</span>  (소형)  <span class="kw-yellow">12px</span>  (인너)
+backdrop-filter  : <span class="kw-yellow">blur(20px)</span>
+box-shadow       : 0 8px 32px rgba(0,0,0,0.08~0.35)
+
+<span class="kw-comment">/* ── 우선순위 색상 (할 일 목록) ─────────── */</span>
+높음  : <span class="kw-pink">#ff6b6b</span>   rgba(255,107,107,0.08)
+보통  : <span class="kw-yellow">#ffa940</span>   rgba(255,169,64,0.08)
+낮음  : <span class="kw-green">#52c41a</span>   rgba(82,196,26,0.08)
+
+<span class="kw-comment">/* ── 매출 요약 카드 그라디언트 ──────────── */</span>
+sales        : <span class="kw-purple">#f093fb → #f5576c</span>
+transactions : <span class="kw-blue">#4facfe → #00f2fe</span>
+categories   : <span class="kw-green">#43e97b → #38f9d7</span>
+regions      : <span class="kw-pink">#fa709a → #fee140</span></code></pre>
+
+        <p>새 페이지를 추가할 때 사용하는 <strong>최소 보일러플레이트</strong>:</p>
+
+<pre><code><span class="kw-blue">&lt;!DOCTYPE html&gt;</span>
+<span class="kw-blue">&lt;html</span> lang="ko"<span class="kw-blue">&gt;&lt;head&gt;</span>
+  <span class="kw-blue">&lt;meta</span> charset="UTF-8"<span class="kw-blue">&gt;</span>
+  <span class="kw-blue">&lt;style&gt;</span>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: -apple-system, sans-serif; min-height:100vh; padding:30px 20px; transition:background .4s; }
+    body.light { background: linear-gradient(135deg,#f5f7fa,#e9ecf1); }
+    body.dark  { background: linear-gradient(135deg,#0f0f23,#1a1a3e); }
+    .card { background:rgba(255,255,255,.7); backdrop-filter:blur(20px);
+            border:1px solid rgba(255,255,255,.5); border-radius:24px;
+            padding:28px; box-shadow:0 8px 32px rgba(0,0,0,.08); }
+    body.dark .card { background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.1); }
+    <span class="kw-comment">/* nav-tabs, theme-toggle 스타일 복사 */</span>
+  <span class="kw-blue">&lt;/style&gt;</span>
+<span class="kw-blue">&lt;/head&gt;</span>
+<span class="kw-blue">&lt;body</span> class="light"<span class="kw-blue">&gt;</span>
+  <span class="kw-comment">&lt;!-- 테마 토글 버튼 --&gt;</span>
+  <span class="kw-blue">&lt;div</span> class="header-controls"<span class="kw-blue">&gt;</span>
+    <span class="kw-blue">&lt;button</span> class="theme-toggle" id="themeToggle"<span class="kw-blue">&gt;</span>☀️<span class="kw-blue">&lt;/button&gt;</span>
+  <span class="kw-blue">&lt;/div&gt;</span>
+  <span class="kw-comment">&lt;!-- nav 탭 --&gt;</span>
+  <span class="kw-comment">&lt;!-- 콘텐츠 --&gt;</span>
+  <span class="kw-blue">&lt;script&gt;</span>
+    <span class="kw-comment">// 테마 토글 JS 복사</span>
+  <span class="kw-blue">&lt;/script&gt;</span>
+<span class="kw-blue">&lt;/body&gt;&lt;/html&gt;</span></code></pre>
+    </div>
+
+</div><!-- /wrap -->
+
+<script>
+    const toggle = document.getElementById('themeToggle');
+    function applyTheme(t) {
+        document.body.className = t;
+        localStorage.setItem('theme', t);
+        toggle.textContent = t === 'dark' ? '☀️' : '🌙';
+    }
+    toggle.addEventListener('click', () => {
+        applyTheme(document.body.classList.contains('dark') ? 'light' : 'dark');
+    });
+    applyTheme(localStorage.getItem('theme') || 'light');
+
+    // 목차 클릭 시 부드럽게 스크롤
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+        a.addEventListener('click', e => {
+            e.preventDefault();
+            document.querySelector(a.getAttribute('href'))
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    });
+</script>
+</body>
+</html>
